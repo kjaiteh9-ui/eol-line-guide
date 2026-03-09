@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EOL LINE – Manual Operation Guide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --green: #00ff88;
+    --green-dim: #00c86a;
+    --yellow: #f5c400;
+    --blue: #58a6ff;
+    --orange: #f0883e;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --active: #1f6feb;
+    --done: #238636;
+    --pending: #21262d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  .header {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+    border-bottom: 2px solid var(--yellow);
+    padding: 14px 20px;
+    display: flex; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-logo { background: var(--yellow); color: #000; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 13px; padding: 4px 10px; letter-spacing: 1px; flex-shrink: 0; }
+  .header-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 20px; letter-spacing: 2px; }
+  .header-sub { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+  .mode-indicator { margin-left: auto; font-family: 'Share Tech Mono', monospace; font-size: 11px; padding: 4px 10px; border-radius: 2px; letter-spacing: 1px; font-weight: 700; flex-shrink: 0; }
+  .mode-indicator.single   { background: #1f6feb; color: #fff; }
+  .mode-indicator.double   { background: #9e6a03; color: #fff; }
+  .mode-indicator.pnp      { background: #6e40c9; color: #fff; }
+  .mode-indicator.reverser { background: #b91c1c; color: #fff; }
+  .mode-indicator.conveyor { background: #0e7490; color: #fff; }
+  .mode-indicator.ngpnp    { background: #991b1b; color: #ffd700; }
+  .mode-indicator.outpnp   { background: #065f46; color: #6ee7b7; }
+  .mode-indicator.dsf1     { background: #374151; color: #f5c400; }
+
+  .machine-bar { background: #080d12; border-bottom: 2px solid var(--yellow); padding: 10px 20px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .machine-btn { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 15px; letter-spacing: 2px; padding: 8px 28px; border: 1px solid var(--border); background: var(--pending); color: var(--text-dim); cursor: pointer; transition: all 0.2s; border-radius: 2px; }
+  .machine-btn.active-machine { background: var(--yellow); color: #000; border-color: var(--yellow); }
+  .machine-btn:not(.active-machine):hover { border-color: var(--text-dim); color: var(--text); }
+
+  .mode-bar { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mode-label { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text-dim); margin-right: 8px; }
+  .mode-btn { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 1px; padding: 7px 22px; border: 1px solid var(--border); background: var(--pending); color: var(--text-dim); cursor: pointer; transition: all 0.2s; border-radius: 2px; }
+  .mode-btn.active-single   { background: #1f6feb; color: #fff; border-color: #1f6feb; }
+  .mode-btn.active-double   { background: #9e6a03; color: #fff; border-color: #d29922; }
+  .mode-btn.active-pnp      { background: #6e40c9; color: #fff; border-color: #8b5cf6; }
+  .mode-btn.active-reverser { background: #b91c1c; color: #fff; border-color: #ef4444; }
+  .mode-btn.active-conveyor { background: #0e7490; color: #fff; border-color: #22d3ee; }
+  .mode-btn.active-ngpnp    { background: #991b1b; color: #ffd700; border-color: #ffd700; }
+  .mode-btn.active-outpnp   { background: #065f46; color: #6ee7b7; border-color: #6ee7b7; }
+
+  .step-seq-num { font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 700; background: #6e40c9; color: #fff; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-row.step-done .step-seq-num   { background: var(--done); }
+  .step-row.step-active .step-seq-num { background: var(--blue); box-shadow: 0 0 8px rgba(88,166,255,0.6); }
+
+  .progress-container { padding: 14px 20px 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .progress-container::-webkit-scrollbar { display: none; }
+  .progress-track { display: flex; align-items: flex-start; min-width: max-content; }
+  .phase-dot { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; min-width: 68px; position: relative; cursor: pointer; }
+  .phase-dot::after { content: ''; position: absolute; top: 12px; left: 50%; width: 100%; height: 2px; background: var(--border); z-index: 0; }
+  .phase-dot:last-child::after { display: none; }
+  .phase-dot.pdone::after { background: var(--done); }
+  .phase-dot.pactive::after { background: var(--active); }
+  .dot-circle { width: 25px; height: 25px; border-radius: 50%; border: 2px solid var(--border); background: var(--pending); display: flex; align-items: center; justify-content: center; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text-dim); z-index: 1; position: relative; transition: all 0.3s; flex-shrink: 0; }
+  .phase-dot.pdone .dot-circle { background: var(--done); border-color: var(--done); color: #fff; }
+  .phase-dot.pactive .dot-circle { background: var(--active); border-color: var(--blue); color: #fff; box-shadow: 0 0 12px rgba(88,166,255,0.5); animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 8px rgba(88,166,255,0.4); } 50% { box-shadow: 0 0 20px rgba(88,166,255,0.8); } }
+  .dot-label { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 9px; color: var(--text-dim); text-align: center; white-space: nowrap; }
+  .dot-group { font-family: 'Share Tech Mono', monospace; font-size: 8px; color: var(--orange); text-align: center; }
+  .phase-dot.pdone .dot-label { color: var(--green-dim); }
+  .phase-dot.pactive .dot-label { color: var(--blue); }
+
+  .main { padding: 14px 20px 100px; max-width: 840px; margin: 0 auto; }
+
+  .group-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; }
+  .group-divider-line { flex: 1; height: 1px; background: var(--border); }
+  .group-divider-label { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 2px; color: var(--orange); white-space: nowrap; padding: 3px 10px; border: 1px solid #4a2800; background: #1a0d00; border-radius: 2px; }
+
+  .phase-card { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 10px; overflow: hidden; display: none; animation: fadeIn 0.3s ease; }
+  .phase-card.visible { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .phase-header { padding: 12px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+  .phase-tag { font-family: 'Share Tech Mono', monospace; font-size: 10px; padding: 3px 8px; letter-spacing: 1px; background: var(--yellow); color: #000; font-weight: 700; flex-shrink: 0; }
+  .phase-tag.t2 { background: var(--orange); }
+  .phase-name { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 18px; letter-spacing: 2px; }
+  .phase-count { margin-left: auto; font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+  .phase-count span { color: var(--green); font-size: 14px; }
+
+  .phase-note { background: #1a1200; border: 1px solid #4a3800; border-left: 3px solid var(--yellow); padding: 9px 14px; margin: 0 16px 10px; font-family: 'Share Tech Mono', monospace; font-size: 11px; color: #f5c400; letter-spacing: 0.5px; }
+  .phase-note.orange { background: #1a0d00; border-color: #993300; border-left-color: var(--orange); color: var(--orange); }
+
+  .steps-list { padding: 10px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .step-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--pending); border: 1px solid var(--border); border-radius: 3px; transition: all 0.25s; }
+  .step-row.step-active  { background: #1c2333; border-color: var(--blue); border-left: 3px solid var(--blue); }
+  .step-row.step-done    { background: #0d1f14; border-color: #2d5a34; opacity: 0.65; }
+  .step-row.step-pending { opacity: 0.35; }
+  .step-num { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text-dim); min-width: 20px; }
+  .step-row.step-active .step-num { color: var(--blue); }
+  .step-row.step-done   .step-num { color: var(--green); }
+  .step-label { font-family: 'Barlow', sans-serif; font-weight: 500; font-size: 14px; color: var(--text); flex: 1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .step-row.step-done .step-label { color: var(--text-dim); }
+  .hmi-btn { display: inline-flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1px; padding: 3px 10px; border-radius: 2px; min-width: 46px; white-space: nowrap; }
+  .hmi-green  { background: linear-gradient(to bottom,#2d6a2d,#1a4d1a); color:#7fff7f; border:1px solid #3d8a3d; box-shadow: 0 0 5px rgba(0,200,80,0.25); }
+  .hmi-yellow { background: linear-gradient(to bottom,#8a7000,#665200); color:#ffe066; border:1px solid #aa8800; }
+  .hmi-gray   { background: linear-gradient(to bottom,#3a3a3a,#262626); color:#ccc; border:1px solid #555; }
+  .hmi-orange { background: linear-gradient(to bottom,#7a4000,#552c00); color:#ffb066; border:1px solid #994d00; }
+  .hmi-cyan   { background: linear-gradient(to bottom,#0e5a6e,#073e4f); color:#67e8f9; border:1px solid #22d3ee; box-shadow: 0 0 5px rgba(34,211,238,0.25); }
+  .arrow { color: var(--yellow); margin: 0 2px; }
+  .step-status { min-width: 18px; text-align: right; font-size: 15px; }
+  .step-footnote { padding: 0 16px 6px; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: #8b949e; }
+
+  .complete-screen { display: none; text-align: center; padding: 56px 24px; animation: fadeIn 0.4s ease; }
+  .complete-screen.visible { display: block; }
+  .complete-icon  { font-size: 60px; margin-bottom: 14px; }
+  .complete-title { font-family:'Barlow Condensed',sans-serif; font-weight:900; font-size:34px; letter-spacing:3px; color:var(--green); margin-bottom:8px; }
+  .complete-sub   { font-family:'Share Tech Mono',monospace; font-size:12px; color:var(--text-dim); margin-bottom:32px; }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 2px solid var(--border); padding: 10px 20px; display: flex; align-items: center; gap: 10px; z-index: 100; }
+  .nav-info { flex: 1; min-width: 0; }
+  .nav-phase { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:15px; letter-spacing:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nav-step  { font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--blue); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .btn-back { background: transparent; color: var(--text-dim); border: 1px solid var(--border); font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:13px; letter-spacing:1px; padding: 10px 14px; cursor: pointer; border-radius: 2px; transition: all 0.15s; flex-shrink: 0; }
+  .btn-back:hover { border-color: var(--text-dim); color: var(--text); }
+  .btn-back:disabled { opacity:0.2; cursor:not-allowed; }
+  .btn-next { background: var(--blue); color: #fff; border: none; font-family:'Barlow Condensed',sans-serif; font-weight:900; font-size:15px; letter-spacing:2px; padding: 12px 26px; cursor: pointer; border-radius: 2px; transition: all 0.15s; min-width: 128px; flex-shrink: 0; }
+  .btn-next:hover { background:#79b8ff; transform:translateY(-1px); }
+  .btn-next:active { transform:translateY(0); }
+  .btn-next.phase-end   { background: var(--done); }
+  .btn-next.phase-end:hover { background:#2ea043; }
+  .btn-next.final-done  { background: var(--green-dim); color:#000; }
+  .btn-next.final-done:hover { background: var(--green); }
+  .btn-reset { background: var(--done); color: #fff; border: none; font-family:'Barlow Condensed',sans-serif; font-weight:900; font-size:15px; letter-spacing:2px; padding: 13px 36px; cursor: pointer; border-radius: 2px; margin: 0 auto; display: block; transition: all 0.15s; }
+  .btn-reset:hover { background:#2ea043; transform:translateY(-1px); }
+
+  /* ── MOBILE — TABLETS ── */
+  @media (max-width: 768px) {
+    .header { padding: 12px 14px; gap: 10px; }
+    .header-title { font-size: 17px; letter-spacing: 1px; }
+    .header-logo { font-size: 11px; padding: 3px 8px; }
+    .machine-bar { padding: 8px 14px; gap: 6px; }
+    .machine-btn { padding: 7px 16px; font-size: 13px; letter-spacing: 1px; }
+    .mode-bar { padding: 8px 14px; gap: 6px; }
+    .mode-btn { padding: 6px 14px; font-size: 13px; }
+    .main { padding: 10px 14px 110px; }
+    .phase-header { padding: 10px 12px; }
+    .steps-list { padding: 8px 12px; }
+    .step-row { padding: 9px 10px; gap: 8px; }
+    .phase-note { margin: 0 12px 8px; padding: 8px 12px; }
+    .bottom-nav { padding: 10px 14px; }
+    .btn-next { padding: 11px 20px; min-width: 110px; font-size: 14px; }
+  }
+
+  /* ── MOBILE — PHONES ── */
+  @media (max-width: 480px) {
+    .header { padding: 10px 12px; gap: 8px; }
+    .header-title { font-size: 14px; letter-spacing: 1px; }
+    .header-sub { font-size: 9px; }
+    .header-logo { font-size: 10px; padding: 3px 7px; }
+    .mode-indicator { font-size: 9px; padding: 3px 8px; }
+
+    .machine-bar { padding: 8px 10px; gap: 5px; }
+    .machine-btn { padding: 6px 10px; font-size: 11px; letter-spacing: 1px; flex: 1; min-width: 0; text-align: center; }
+    .mode-label { font-size: 9px; margin-right: 4px; display: none; }
+
+    .mode-bar { padding: 8px 10px; gap: 4px; }
+    .mode-btn { padding: 5px 8px; font-size: 11px; letter-spacing: 0.5px; flex: 1; min-width: 0; text-align: center; }
+
+    .progress-container { padding: 10px 10px 4px; }
+    .phase-dot { min-width: 48px; }
+    .dot-circle { width: 22px; height: 22px; font-size: 9px; }
+    .dot-label { font-size: 7px; }
+    .dot-group { font-size: 7px; }
+
+    .main { padding: 8px 10px 110px; }
+    .group-divider { margin: 12px 0 8px; }
+    .group-divider-label { font-size: 10px; padding: 2px 8px; }
+
+    .phase-card { margin-bottom: 8px; }
+    .phase-header { padding: 10px 10px; gap: 8px; flex-wrap: wrap; }
+    .phase-tag { font-size: 9px; padding: 2px 6px; }
+    .phase-name { font-size: 15px; letter-spacing: 1px; }
+    .phase-count { font-size: 10px; }
+    .phase-count span { font-size: 12px; }
+
+    .phase-note { margin: 0 10px 8px; padding: 7px 10px; font-size: 10px; }
+
+    .steps-list { padding: 6px 10px; gap: 5px; }
+    .step-row { padding: 9px 8px; gap: 8px; }
+    .step-num { min-width: 18px; font-size: 10px; }
+    .step-label { font-size: 13px; gap: 4px; }
+    .step-label strong { font-size: 13px; }
+    .hmi-btn { font-size: 10px; padding: 2px 7px; min-width: 38px; }
+    .step-status { min-width: 16px; font-size: 13px; }
+    .step-footnote { padding: 0 10px 5px; font-size: 9px; }
+    .step-seq-num { width: 20px; height: 20px; font-size: 9px; }
+
+    .bottom-nav { padding: 8px 10px; gap: 8px; }
+    .nav-phase { font-size: 13px; }
+    .nav-step { font-size: 9px; }
+    .btn-back { padding: 9px 10px; font-size: 12px; }
+    .btn-next { padding: 10px 16px; min-width: 100px; font-size: 13px; letter-spacing: 1px; }
+
+    .complete-title { font-size: 26px; }
+    .complete-icon { font-size: 48px; }
+    .btn-reset { padding: 12px 28px; font-size: 14px; }
+  }
+
+  /* ── MOBILE — SMALL PHONES (iPhone SE etc) ── */
+  @media (max-width: 375px) {
+    .header-title { font-size: 13px; }
+    .mode-indicator { display: none; }
+    .machine-btn { padding: 5px 6px; font-size: 10px; }
+    .mode-btn { padding: 4px 6px; font-size: 10px; }
+    .phase-name { font-size: 14px; }
+    .step-label { font-size: 12px; }
+    .hmi-btn { font-size: 9px; padding: 2px 5px; min-width: 32px; }
+    .btn-next { min-width: 90px; padding: 10px 12px; font-size: 12px; }
+    .btn-back { padding: 8px 8px; font-size: 11px; }
+  }
+
+  /* ── TOUCH IMPROVEMENTS ── */
+  @media (hover: none) and (pointer: coarse) {
+    .machine-btn, .mode-btn { min-height: 40px; }
+    .step-row { min-height: 44px; }
+    .btn-next { min-height: 46px; }
+    .btn-back { min-height: 42px; }
+    .btn-reset { min-height: 48px; }
+    .phase-dot { min-width: 56px; padding: 4px 0; }
+  }
+
+  /* ── SAFE AREA (notch phones) ── */
+  @supports (padding-bottom: env(safe-area-inset-bottom)) {
+    .bottom-nav { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">LG ESL</div>
+  <div>
+    <div class="header-title" id="headerTitle">LOADER — MANUAL OPERATION</div>
+    <div class="header-sub">EOL LINE · STEP-BY-STEP PROCEDURE</div>
+  </div>
+  <div class="mode-indicator single" id="modeIndicator">SINGLE TRAY</div>
+</div>
+
+<div class="machine-bar">
+  <span class="mode-label">MACHINE:</span>
+  <button class="machine-btn active-machine" id="btnMachineLoader" onclick="setMachine('loader')">LOADER</button>
+  <button class="machine-btn" id="btnMachineDSF1" onclick="setMachine('dsf1')">DSF 1</button>
+  <button class="machine-btn" id="btnMachineDSF2" onclick="setMachine('dsf2')">DSF 2</button>
+  <button class="machine-btn" id="btnMachineTaping" onclick="setMachine('taping')">TAPING</button>
+  <button class="machine-btn" id="btnMachineInspector" onclick="setMachine('inspector')">INSPECTOR</button>
+  <button class="machine-btn" id="btnMachinePacker" onclick="setMachine('packer')">PACKER</button>
+</div>
+
+<div class="mode-bar" id="modeBar">
+  <span class="mode-label">OPERATION:</span>
+  <button class="mode-btn active-single" id="btnSingle" onclick="setMode('single')" data-machine="loader">SINGLE TRAY</button>
+  <button class="mode-btn" id="btnDouble" onclick="setMode('double')" data-machine="loader">DOUBLE TRAY</button>
+  <button class="mode-btn" id="btnPNP" onclick="setMode('pnp')" data-machine="loader">PNP</button>
+  <button class="mode-btn" id="btnReverser" onclick="setMode('reverser')" data-machine="loader">REVERSER</button>
+  <button class="mode-btn" id="btnConveyor" onclick="setMode('conveyor')" data-machine="loader">CONVEYOR</button>
+  <button class="mode-btn" id="btnNGPNP" onclick="setMode('ngpnp')" data-machine="loader">NG PNP</button>
+  <button class="mode-btn" id="btnOutPNP" onclick="setMode('outpnp')" data-machine="loader">OUT PNP</button>
+</div>
+
+<div class="progress-container">
+  <div class="progress-track" id="progressTrack"></div>
+</div>
+
+<div class="main" id="mainContent"></div>
+
+<div class="complete-screen" id="completeScreen">
+  <div class="complete-icon">✅</div>
+  <div class="complete-title" id="completeTrayTitle">CYCLE COMPLETE</div>
+  <div class="complete-sub" id="completeSubTitle">ALL STEPS EXECUTED</div>
+  <button class="btn-reset" onclick="resetAll()">↺ &nbsp; START NEW CYCLE</button>
+</div>
+
+<div class="bottom-nav" id="bottomNav">
+  <div class="nav-info">
+    <div class="nav-phase" id="navPhase">—</div>
+    <div class="nav-step" id="navStep">Select machine and press START</div>
+  </div>
+  <button class="btn-back" id="btnBack" onclick="prevStep()" disabled>◀ BACK</button>
+  <button class="btn-next" id="btnNext" onclick="nextStep()">START</button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA — LOADER
+   ═══════════════════════════════════════════ */
+const SINGLE = [
+  { id:'s1', label:'Tray In', group:null, note:null, steps:[
+    { label:'PMoller', action:'FW', then:'STOP', note:null },
+    { label:'Stopper', action:'DOWN', then:null, note:null },
+    { label:'PMoller', action:'FW', then:'STOP', note:'Wait until tray fully in' },
+  ]},
+  { id:'s2', label:'Tray Align', group:null, note:null, steps:[
+    { label:'PMoller', action:'FW', then:'STOP', note:null },
+    { label:'Tray Diverter', action:'UP', then:null, note:null },
+    { label:'Inverter', action:'FW', then:null, note:'Keep running — used in Buffer phase' },
+  ]},
+  { id:'s3', label:'Tray Buffer', group:null, note:'↩ Continuing from Tray Align — Inverter already running FW', steps:[
+    { label:'PMoller', action:'FW', then:null, note:null },
+    { label:'Inverter', action:'FW', then:null, note:null },
+    { label:'Inverter', action:'STOP', then:null, note:null },
+    { label:'PMoller', action:'STOP', then:null, note:null },
+    { label:'Tray Diverter', action:'DOWN', then:null, note:null },
+  ]},
+  { id:'s4', label:'Tray Align', group:null, note:'⚠ Final align step', steps:[
+    { label:'Inverter', action:'STOP', then:null, note:null },
+  ]},
+  { id:'s5', label:'Tray Out', group:null, note:null, steps:[
+    { label:'PMoller', action:'FW', then:null, note:null },
+    { label:'Stopper', action:'DOWN', then:null, note:'Tray exits — cycle complete' },
+  ]},
+];
+
+const DOUBLE = [
+  { id:'d11', label:'Tray In', group:'TRAY 1', note:null, steps:[
+    { label:'PMoller', action:'FW', then:'STOP', note:null },
+    { label:'Tray Z', action:'SEPA UP', then:null, note:null },
+    { label:'Separate', action:'FW', then:null, note:null },
+    { label:'Tray Z', action:'DOWN', then:null, note:null },
+    { label:'Stopper', action:'DOWN', then:null, note:null },
+    { label:'PMoller', action:'FW', then:'STOP', note:'Wait until tray fully in' },
+  ]},
+  { id:'d12', label:'Tray Align', group:'TRAY 1', note:null, steps:[
+    { label:'PMoller', action:'FW', then:'STOP', note:null },
+    { label:'Tray Diverter', action:'UP', then:null, note:null },
+    { label:'Inverter', action:'FW', then:null, note:'Keep running — used in Buffer phase' },
+  ]},
+  { id:'d13', label:'Tray Buffer', group:'TRAY 1', note:'↩ Continuing from Tray Align — Inverter already running FW', steps:[
+    { label:'PMoller', action:'FW', then:null, note:null },
+    { label:'Inverter', action:'FW', then:null, note:null },
+    { label:'Inverter', action:'STOP', then:null, note:null },
+    { label:'PMoller', action:'STOP', then:null, note:null },
+    { label:'Tray Diverter', action:'DOWN', then:null, note:null },
+  ]},
+  { id:'d14', label:'Tray Align', group:'TRAY 1', note:'⚠ Final align step', steps:[
+    { label:'Inverter', action:'STOP', then:null, note:null },
+  ]},
+  { id:'d15', label:'Tray Out', group:'TRAY 1', note:'⚠ After this step: RESET Buffer and Align before running Tray 2', steps:[
+    { label:'PMoller', action:'FW', then:'STOP', note:null },
+    { label:'Tray', action:'2F UP', then:null, note:null },
+    { label:'Separate', action:'FW', then:null, note:null },
+    { label:'Tray', action:'DOWN', then:null, note:'RESET Buffer & Align now before Tray 2' },
+  ]},
+  { id:'d21', label:'Tray In', group:'TRAY 2', note:null, steps:[
+    { label:'Tray Z', action:'2F UP', then:null, note:null },
+    { label:'Separate', action:'BW', then:null, note:null },
+    { label:'Tray Z', action:'DOWN', then:null, note:null },
+    { label:'Stopper', action:'DOWN', then:null, note:null },
+    { label:'PMoller', action:'FW', then:'STOP', note:'Wait until tray fully in' },
+  ]},
+  { id:'d22', label:'Tray Align', group:'TRAY 2', note:null, steps:[
+    { label:'PMoller', action:'FW', then:'STOP', note:null },
+    { label:'Diverter', action:'UP', then:null, note:null },
+    { label:'Inverter', action:'FW', then:null, note:'Keep running — used in Buffer phase' },
+  ]},
+  { id:'d23', label:'Buffer', group:'TRAY 2', note:'↩ Continuing from Tray Align — Inverter already running FW', steps:[
+    { label:'PMoller', action:'FW', then:null, note:null },
+    { label:'Inverter', action:'FW', then:null, note:null },
+    { label:'PMoller', action:'STOP', then:null, note:null },
+    { label:'Inverter', action:'STOP', then:null, note:null },
+    { label:'Diverter', action:'DOWN', then:null, note:null },
+  ]},
+  { id:'d24', label:'Tray Align', group:'TRAY 2', note:'⚠ Final align step', steps:[
+    { label:'Inverter', action:'STOP', then:null, note:null },
+  ]},
+  { id:'d25', label:'Tray Out', group:'TRAY 2', note:null, steps:[
+    { label:'PMoller', action:'FW', then:'STOP', note:null },
+    { label:'Tray', action:'SEPA UP', then:null, note:null },
+    { label:'Separate', action:'BW', then:null, note:null },
+    { label:'Tray', action:'DOWN', then:null, note:null },
+    { label:'Stopper', action:'DOWN', then:null, note:null },
+    { label:'PMoller', action:'FW', then:null, note:'Double tray cycle complete' },
+  ]},
+];
+
+const PNP = [
+  { id:'p1', label:'Tray In', group:null, note:null, steps:[
+    { label:'PMoller', action:'FW', then:'STOP', note:null },
+    { label:'Stopper', action:'DOWN', then:null, note:null },
+    { label:'PMoller', action:'FW', then:'STOP', note:'Wait until tray fully in' },
+  ]},
+  { id:'p2', label:'Tray Align', group:null, note:null, steps:[
+    { label:'PMoller', action:'FW', then:'STOP', note:null },
+    { label:'Side Stopper', action:'UP', then:null, note:null },
+    { label:'Side Align', action:'FW', then:null, note:null },
+    { label:'Tray Align', action:'UP', then:null, note:null },
+    { label:'Tray Align', action:'FW', then:null, note:null },
+  ]},
+  { id:'p3', label:'Load Cell PNP', group:null, note:'Follow sequence order exactly — numbered steps are critical', steps:[
+    { label:'PNP Z', action:'LOAD READY', then:null, note:null, seq:1 },
+    { label:'Grip Y', action:'GRIP', then:null, note:null, seq:2 },
+    { label:'PNP Z', action:'LOAD', then:null, note:null, seq:3 },
+    { label:'Grip All', action:'CLOSE', then:null, note:null, seq:4 },
+    { label:'PNP Z', action:'WAIT', then:null, note:null, seq:5 },
+    { label:'PNP Y', action:'TURN', then:null, note:null, seq:6 },
+    { label:'PNP T', action:'UNLOAD', then:null, note:null, seq:7 },
+    { label:'PNP X', action:'UNLOAD', then:null, note:null, seq:8 },
+    { label:'PNP Z', action:'UNLOAD', then:null, note:null, seq:9 },
+    { label:'PNP X', action:'VACUUM', then:null, note:null, seq:10 },
+    { label:'Grip All', action:'OPEN', then:null, note:null, seq:11 },
+    { label:'PNP Z', action:'WAIT', then:null, note:null, seq:12 },
+    { label:'Grip Y', action:'UNGRIP', then:null, note:null, seq:13 },
+    { label:'PNP X', action:'LOAD', then:null, note:null, seq:14 },
+    { label:'PNP T', action:'LOAD', then:null, note:null, seq:15 },
+    { label:'PNP Y', action:'LOAD', then:null, note:'Cell load cycle complete', seq:16 },
+  ]},
+];
+
+const REVERSER = [
+  { id:'r1', label:'Reverser', group:null, note:null, steps:[
+    { label:'Reverser X (Servo)', action:'UNLOAD', then:null, note:'Servo moves reverser to unload position' },
+    { label:'Head #1', action:'TURN', then:null, note:null },
+    { label:'Head #1', action:'DOWN', then:null, note:null },
+    { label:'Head All Vacuum', action:'OFF', then:null, note:'Reverser cycle complete' },
+  ]},
+];
+
+const CONVEYOR = [
+  { id:'cv1', label:'Conveyor', group:'LEAD CUT #1', note:null, steps:[
+    { label:'Servo Move', action:'PITCH 3x', then:null, note:'Move cell 3 pitches forward' },
+  ]},
+  { id:'cv2', label:'Lead Cutting #1', group:'LEAD CUT #1', note:null, steps:[
+    { label:'Align All', action:'FW', then:null, note:null },
+    { label:'Body Align', action:'CLOSE', then:null, note:null },
+    { label:'Pusher', action:'DOWN', then:null, note:null },
+    { label:'All Align', action:'BW', then:null, note:null },
+    { label:'Body Align', action:'OPEN', then:null, note:null },
+    { label:'Lower', action:'UP', then:null, note:null },
+    { label:'Align All', action:'BW', then:null, note:null },
+    { label:'Upper', action:'DOWN', then:null, note:null },
+    { label:'Upper', action:'UP', then:null, note:null },
+    { label:'Lower', action:'DOWN', then:null, note:null },
+    { label:'Pusher', action:'UP', then:null, note:null },
+  ]},
+  { id:'cv3', label:'Conveyor', group:'LEAD CUT #2', note:null, steps:[
+    { label:'Servo Move', action:'PITCH 1x', then:null, note:'Move cell 1 pitch forward' },
+  ]},
+  { id:'cv4', label:'Lead Cutting #2', group:'LEAD CUT #2', note:null, steps:[
+    { label:'Align All', action:'FW', then:null, note:null },
+    { label:'Body Align', action:'CLOSE', then:null, note:null },
+    { label:'Pusher', action:'DOWN', then:null, note:null },
+    { label:'All Align', action:'BW', then:null, note:null },
+    { label:'Body Align', action:'OPEN', then:null, note:null },
+    { label:'Lower', action:'UP', then:null, note:null },
+    { label:'Align All', action:'BW', then:null, note:null },
+    { label:'Upper', action:'DOWN', then:null, note:null },
+    { label:'Upper', action:'UP', then:null, note:null },
+    { label:'Lower', action:'DOWN', then:null, note:null },
+    { label:'Pusher', action:'UP', then:null, note:null },
+  ]},
+  { id:'cv5', label:'Conveyor', group:'LEAD CUT #2', note:null, steps:[
+    { label:'Servo Move', action:'PITCH 4x', then:null, note:'Move cell 4 pitches forward — conveyor cycle complete' },
+  ]},
+];
+
+const NG_PNP = [
+  { id:'ng1', label:'NG PNP', group:null, note:null, steps:[
+    { label:'NG PNP X', action:'NG BUFFER #', then:null, note:'Move X axis to NG buffer position' },
+    { label:'NG PNP Y', action:'NG BUFFER', then:null, note:'Move Y axis to NG buffer position' },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'NG PNP X', action:'LOAD', then:null, note:'Return X axis to load position' },
+    { label:'NG PNP Y', action:'LOAD', then:null, note:'Return Y axis to load position' },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'OFF', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:'NG PNP cycle complete' },
+  ]},
+];
+
+const OUT_PNP = [
+  { id:'op1', label:'Out PNP #1', group:null, note:null, steps:[
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Out PNP#1 Y', action:'UNLOAD', then:null, note:null },
+    { label:'Out PNP#1 T', action:'UNLOAD', then:null, note:null },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'OFF', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Out PNP#1 T', action:'LOAD', then:null, note:null },
+    { label:'Out PNP#1 Y', action:'LOAD', then:null, note:'Out PNP #1 cycle complete' },
+  ]},
+];
+
+/* ═══════════════════════════════════════════
+   DATA — DSF 1
+   ═══════════════════════════════════════════ */
+const DSF1 = [
+  { id:'dsf1-s1', label:'Shuttle', group:'SHUTTLE #1', note:null, steps:[
+    { label:'All Head', action:'UP', then:null, note:null },
+    { label:'All Vacuum', action:'ON', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD', then:null, note:null },
+    { label:'All Vacuum', action:'OFF', then:null, note:null },
+    { label:'All Head', action:'DOWN', then:null, note:null },
+    { label:'Servo Move', action:'LOAD', then:null, note:null },
+  ]},
+  { id:'dsf1-s2', label:'Wing Press #1', group:'WING PRESS', note:null, steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Lower', action:'UP', then:null, note:null },
+    { label:'Upper', action:'DOWN', then:null, note:null },
+  ]},
+  { id:'dsf1-s3', label:'Shuttle', group:'SHUTTLE #1', note:null, steps:[
+    { label:'Servo Move', action:'1X', then:null, note:'Move 1 pitch' },
+  ]},
+  { id:'dsf1-s4', label:'Wing Cutter', group:'WING CUTTER', note:null, steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Pusher', action:'DOWN', then:null, note:null },
+    { label:'Scrap CV', action:'FW', then:null, note:null },
+    { label:'Servo Move', action:'WAIT ALIGN', then:null, note:null },
+    { label:'Servo Move', action:'CUTTING', then:null, note:null },
+    { label:'Servo Move', action:'WAIT ALIGN', then:null, note:null },
+    { label:'Servo Move', action:'WAIT', then:null, note:null },
+  ]},
+  { id:'dsf1-s5', label:'Shuttle', group:'SHUTTLE #1', note:null, steps:[
+    { label:'Servo Move', action:'2X', then:null, note:'Move 2 pitches' },
+  ]},
+  { id:'dsf1-s6', label:'Out PNP #2', group:'OUT PNP #2', note:null, steps:[
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD T', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD Y', then:null, note:null },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'OFF', then:null, note:null },
+    { label:'Servo Move', action:'LOAD Y', then:null, note:null },
+    { label:'Servo Move', action:'LOAD T', then:null, note:null },
+  ]},
+  { id:'dsf1-s7', label:'Shuttle #2', group:'SHUTTLE #2', note:null, steps:[
+    { label:'All Head', action:'UP', then:null, note:null },
+    { label:'All Vacuum', action:'ON', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD', then:null, note:null },
+    { label:'All Vacuum', action:'OFF', then:null, note:null },
+    { label:'All Head', action:'DOWN', then:null, note:null },
+    { label:'Servo Move', action:'LOAD', then:null, note:null },
+  ]},
+  { id:'dsf1-s8', label:'Corner Cutting #1', group:'CORNER CUTTING', note:null, steps:[
+    { label:'Align All', action:'FW', then:null, note:null },
+    { label:'Body Align', action:'BW', then:null, note:null },
+    { label:'Safety All', action:'DOWN', then:null, note:null },
+    { label:'Upper', action:'DOWN', then:null, note:null },
+  ]},
+  { id:'dsf1-s9', label:'Shuttle #2', group:'SHUTTLE #2', note:null, steps:[
+    { label:'Servo Move', action:'1X', then:null, note:'Move 1 pitch' },
+  ]},
+  { id:'dsf1-s10', label:'Corner Cutting #2', group:'CORNER CUTTING', note:null, steps:[
+    { label:'Align All', action:'FW', then:null, note:null },
+    { label:'Body Align', action:'BW', then:null, note:null },
+    { label:'Safety All', action:'DOWN', then:null, note:null },
+    { label:'Upper', action:'DOWN', then:null, note:null },
+  ]},
+  { id:'dsf1-s11', label:'Shuttle #2', group:'SHUTTLE #2', note:null, steps:[
+    { label:'Servo Move', action:'3X', then:null, note:'Move 3 pitches' },
+  ]},
+  { id:'dsf1-s12', label:'PNP #3', group:'OUT PNP #3', note:null, steps:[
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD X', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD T', then:null, note:null },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'OFF', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'LOAD T', then:null, note:null },
+    { label:'Servo Move', action:'LOAD X', then:null, note:'DSF 1 cycle complete' },
+  ]},
+];
+
+/* ═══════════════════════════════════════════
+   DATA — DSF 2
+   ═══════════════════════════════════════════ */
+const DSF2 = [
+  { id:'dsf2-s1', label:'Shuttle #3', group:'SHUTTLE #3', note:null, steps:[
+    { label:'Servo Move', action:'1X', then:null, note:'Move 1 pitch' },
+  ]},
+  { id:'dsf2-s2', label:'Wing Press #2', group:'WING PRESS #2', note:null, steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Lower', action:'UP', then:null, note:null },
+    { label:'Upper', action:'DOWN', then:null, note:null },
+  ]},
+  { id:'dsf2-s3', label:'Shuttle #3', group:'SHUTTLE #3', note:null, steps:[
+    { label:'Servo Move', action:'1X', then:null, note:'Move 1 pitch' },
+  ]},
+  { id:'dsf2-s4', label:'Wing 90 Fold', group:'WING 90 FOLD', note:null, steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Pusher', action:'DOWN', then:null, note:null },
+    { label:'Punch', action:'UP', then:null, note:null },
+    { label:'Align', action:'X3', then:null, note:'3× align cycle' },
+    { label:'Fold', action:'X3', then:null, note:'3× fold cycle' },
+  ]},
+  { id:'dsf2-s5', label:'Shuttle #3', group:'SHUTTLE #3', note:null, steps:[
+    { label:'Servo Move', action:'1X', then:null, note:'Move 1 pitch' },
+  ]},
+  { id:'dsf2-s6', label:'Wing 180', group:'WING 180', note:null, steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Punch', action:'FW', then:null, note:null },
+    { label:'Pusher', action:'DOWN', then:null, note:null },
+    { label:'Fold Z#1', action:'FOLD', then:null, note:null },
+  ]},
+  { id:'dsf2-s7', label:'Shuttle #3', group:'SHUTTLE #3', note:null, steps:[
+    { label:'Servo Move', action:'2X', then:null, note:'Move 2 pitches' },
+  ]},
+  { id:'dsf2-s8', label:'PNP #4', group:'PNP #4', note:'Unload Y: use 01_Y or 02_Y depending on position. Vacuum OFF or Unload2 — choose based on condition.', steps:[
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Unload Y', action:'01Y / 02Y', then:null, note:'Use 01_Y or 02_Y · Unload T if required' },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'OFF / UNLOAD 2', then:null, note:'Choose based on condition' },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Load Y & T', action:'LOAD', then:null, note:'Load both Y and T axes' },
+  ]},
+  { id:'dsf2-s9', label:'Wing Press 3 / 4', group:'WING PRESS 3 OR 4', note:'Use Wing Press #3 or #4 depending on current station.', steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Body', action:'FW', then:null, note:null },
+    { label:'Lower', action:'UP', then:null, note:null },
+    { label:'Upper', action:'DOWN', then:null, note:null },
+  ]},
+  { id:'dsf2-s10', label:'Shuttle #4', group:'SHUTTLE #4', note:null, steps:[
+    { label:'Servo Move', action:'1X', then:null, note:'Move 1 pitch' },
+  ]},
+  { id:'dsf2-s11', label:'Wing 270 A / B', group:'WING 270', note:'Use Wing 270 A or B depending on current station.', steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Pusher', action:'DOWN', then:null, note:null },
+    { label:'Knife', action:'DOWN', then:null, note:null },
+    { label:'Y2', action:'ALIGN', then:null, note:null },
+    { label:'Z2', action:'ALIGN', then:null, note:null },
+    { label:'Y2', action:'FOLD', then:null, note:null },
+    { label:'Z1', action:'FOLD', then:null, note:null },
+    { label:'Z2', action:'FOLD', then:null, note:null },
+    { label:'Y1', action:'FOLD 2', then:null, note:null },
+  ]},
+  { id:'dsf2-s12', label:'Shuttle #4', group:'SHUTTLE #4', note:null, steps:[
+    { label:'Servo Move', action:'1X', then:null, note:'Move 1 pitch' },
+  ]},
+  { id:'dsf2-s13', label:'Side Press', group:'SIDE PRESS', note:null, steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Press', action:'FW', then:null, note:null },
+  ]},
+  { id:'dsf2-s14', label:'Shuttle #4', group:'SHUTTLE #4', note:null, steps:[
+    { label:'Servo Move', action:'1X', then:null, note:'Move 1 pitch' },
+  ]},
+  { id:'dsf2-s15', label:'PNP #5', group:'PNP #5', note:'Unload1 or Load2 Y&T — choose based on condition.', steps:[
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Unload 1 / Load 2', action:'Y & T', then:null, note:'Choose: Unload1 OR Load2 Y&T' },
+    { label:'Load 2', action:'LOAD Y', then:null, note:null },
+    { label:'Load 2', action:'LOAD T', then:null, note:null },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Unload', action:'UNLOAD Y', then:null, note:null },
+    { label:'Unload', action:'UNLOAD T', then:null, note:'DSF 2 cycle complete' },
+  ]},
+];
+
+/* ═══════════════════════════════════════════
+   DATA — TAPING
+   ═══════════════════════════════════════════ */
+const S5_MID = (id) => ({ id, label:'Shuttle #5', group:'SHUTTLE #5', note:null, steps:[
+  { label:'Head', action:'UP', then:null, note:null },
+  { label:'Vacuum', action:'ON', then:null, note:null },
+  { label:'Servo Move', action:'UNLOAD', then:null, note:null },
+  { label:'All Vacuum', action:'OFF', then:null, note:null },
+  { label:'All Head', action:'DOWN', then:null, note:null },
+  { label:'Servo Move', action:'LOAD', then:null, note:null },
+]});
+
+const TAPER_PHASE = (id, num, isLast) => ({ id, label:`Taper ${num}`, group:`TAPER ${num}`, note:null, steps:[
+  { label:'Pusher', action:'DOWN', then:null, note:null },
+  { label:'Guide', action:'FW', then:null, note:null },
+  { label:'Grip', action:'CLOSE', then:null, note:null },
+  { label:'Home Grip', action:'OPEN', then:null, note: isLast ? 'Taping cycle complete' : null },
+]});
+
+const TAPING = [
+  { id:'tap-s1', label:'Shuttle #5', group:'SHUTTLE #5', note:'First shuttle pass — includes full side align before pickup.', steps:[
+    { label:'Side Align', action:'FW', then:null, note:null },
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Side Align', action:'BW', then:null, note:null },
+    { label:'Align', action:'BW', then:null, note:null },
+    { label:'Head', action:'UP', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD', then:null, note:null },
+    { label:'Vacuum', action:'OFF', then:null, note:null },
+    { label:'Head', action:'DOWN', then:null, note:null },
+    { label:'Servo Move', action:'LOAD', then:null, note:null },
+  ]},
+  TAPER_PHASE('tap-t1', 1, false),
+  S5_MID('tap-s2'),
+  TAPER_PHASE('tap-t2', 2, false),
+  S5_MID('tap-s3'),
+  TAPER_PHASE('tap-t3', 3, false),
+  S5_MID('tap-s4'),
+  TAPER_PHASE('tap-t4', 4, false),
+  S5_MID('tap-s5'),
+  TAPER_PHASE('tap-t5', 5, false),
+  S5_MID('tap-s6'),
+];
+
+/* ═══════════════════════════════════════════
+   DATA — INSPECTOR
+   ═══════════════════════════════════════════ */
+const INSPECTOR = [
+  { id:'ins-s1', label:'Input CV', group:'INPUT CV', note:null, steps:[
+    { label:'Servo', action:'PITCH 3X', then:null, note:'Advance 3 pitches' },
+  ]},
+  { id:'ins-s2', label:'BCR Align', group:'BCR ALIGN', note:null, steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Align', action:'BW', then:null, note:null },
+    { label:'Servo', action:'PITCH 1X', then:null, note:'Advance 1 pitch' },
+  ]},
+  { id:'ins-s3', label:'ACIR OCV', group:'ACIR OCV', note:null, steps:[
+    { label:'Chamber', action:'CLOSE', then:null, note:null },
+    { label:'OCV', action:'MEASURE', then:null, note:null },
+    { label:'Chamber', action:'OPEN', then:null, note:null },
+  ]},
+  { id:'ins-s4', label:'Input CV', group:'INPUT CV', note:null, steps:[
+    { label:'Servo', action:'PITCH 1X', then:null, note:'Advance 1 pitch' },
+  ]},
+  { id:'ins-s5', label:'Out Align', group:'OUT ALIGN', note:null, steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Align', action:'BW', then:null, note:null },
+    { label:'Servo', action:'PITCH 1X', then:null, note:'Advance 1 pitch' },
+  ]},
+  { id:'ins-s6', label:'Shuttle', group:'SHUTTLE', note:null, steps:[
+    { label:'Servo Move', action:'LOAD', then:null, note:null },
+    { label:'Pitch 1', action:'BW', then:null, note:null },
+    { label:'All Head', action:'DOWN → UP', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD', then:null, note:null },
+    { label:'Pitch 1', action:'FW', then:null, note:null },
+    { label:'All Head', action:'DOWN → UP', then:null, note:null },
+    { label:'Servo Move', action:'WAIT', then:null, note:null },
+  ]},
+  { id:'ins-s7', label:'Thickness 1/2', group:'THICKNESS CHECK', note:'Perform on both Thickness#1 and Thickness#2.', steps:[
+    { label:'Upper', action:'DOWN', then:null, note:null },
+    { label:'Probe', action:'FW → DOWN', then:null, note:null },
+    { label:'Home', action:'1 / 2', then:null, note:'Home Thickness#1 then #2' },
+  ]},
+  { id:'ins-s8', label:'Shuttle', group:'SHUTTLE', note:null, steps:[
+    { label:'Servo Move', action:'LOAD', then:null, note:null },
+    { label:'All Head', action:'DOWN → UP', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD', then:null, note:null },
+    { label:'All Head', action:'DOWN → UP', then:null, note:null },
+    { label:'Servo Move', action:'WAIT', then:null, note:null },
+  ]},
+  { id:'ins-s9', label:'IR 1/2', group:'IR CHECK', note:'Perform on both IR#1 and IR#2.', steps:[
+    { label:'Probe', action:'DOWN', then:null, note:null },
+    { label:'Probe', action:'FW', then:null, note:null },
+    { label:'Home', action:'1 / 2', then:null, note:'Home IR#1 then #2' },
+  ]},
+  { id:'ins-s10', label:'Shuttle', group:'SHUTTLE', note:'Repeat shuttle cycle 2×.', steps:[
+    { label:'Servo Move', action:'LOAD', then:null, note:'2× cycle' },
+    { label:'Pitch 1', action:'BW', then:null, note:null },
+    { label:'All Head', action:'DOWN → UP', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD', then:null, note:null },
+    { label:'Pitch 1', action:'FW', then:null, note:null },
+    { label:'All Head', action:'DOWN → UP', then:null, note:null },
+    { label:'Servo Move', action:'WAIT', then:null, note:null },
+  ]},
+  { id:'ins-s11', label:'Weight Checker', group:'WEIGHT CHECK', note:null, steps:[
+    { label:'Weight Checker', action:'DOWN', then:null, note:null },
+    { label:'Weight', action:'MEASURE', then:null, note:null },
+    { label:'Weight Checker', action:'UP', then:null, note:null },
+  ]},
+  { id:'ins-s12', label:'Shuttle', group:'SHUTTLE', note:null, steps:[
+    { label:'Servo Move', action:'LOAD', then:null, note:null },
+    { label:'All Head', action:'DOWN → UP', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD', then:null, note:null },
+    { label:'Pitch 10', action:'BW', then:null, note:null },
+    { label:'All Head', action:'DOWN → UP', then:null, note:null },
+    { label:'Servo Move', action:'HOME', then:null, note:null },
+  ]},
+  { id:'ins-s13', label:'Out CV', group:'OUT CV', note:null, steps:[
+    { label:'Servo', action:'PITCH 10X', then:null, note:'Advance 10 pitches' },
+    { label:'Out Align', action:'UP', then:null, note:null },
+    { label:'Out Align', action:'FW', then:null, note:null },
+    { label:'Out Align', action:'HOME', then:null, note:'Inspector cycle complete' },
+  ]},
+];
+
+/* ═══════════════════════════════════════════
+   DATA — PACKER
+   ═══════════════════════════════════════════ */
+const PACKER = [
+  { id:'pak-s1', label:'AM CV1', group:'PACKER 1 — INPUT', note:null, steps:[
+    { label:'Servo', action:'PITCH 3X', then:null, note:'Advance 3 pitches' },
+  ]},
+  { id:'pak-s2', label:'A Rotator', group:'PACKER 1 — INPUT', note:null, steps:[
+    { label:'Servo', action:'PITCH 3X', then:null, note:'Advance 3 pitches' },
+  ]},
+  { id:'pak-s3', label:'AM CV2', group:'PACKER 1 — INPUT', note:null, steps:[
+    { label:'Servo', action:'PITCH 3X', then:null, note:'Advance 3 pitches' },
+  ]},
+  { id:'pak-s4', label:'AM Out PNP', group:'PACKER 1 — AM OUT PNP', note:null, steps:[
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD OK CELL', then:null, note:null },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'OFF', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'LOAD', then:null, note:null },
+    { label:'Servo Move', action:'HOME', then:null, note:null },
+  ]},
+  { id:'pak-s5', label:'A Pitch CV', group:'PACKER 1 — PITCH CV', note:null, steps:[
+    { label:'Servo', action:'PITCH 6X', then:null, note:'Advance 6 pitches' },
+  ]},
+  { id:'pak-s6', label:'AP Out PNP', group:'PACKER 1 — AP OUT PNP', note:null, steps:[
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD T', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD X', then:null, note:null },
+    { label:'PNP', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'OFF', then:null, note:null },
+    { label:'PNP', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'LOAD X', then:null, note:null },
+    { label:'Servo Move', action:'LOAD T', then:null, note:null },
+  ]},
+  { id:'pak-s7', label:'A Cell_TPCV', group:'PACKER 2 — CELL TPCV', note:null, steps:[
+    { label:'Align', action:'FW', then:null, note:null },
+    { label:'Align', action:'BW', then:null, note:null },
+    { label:'Servo', action:'PITCH 6X', then:null, note:'Advance 6 pitches' },
+  ]},
+  { id:'pak-s8', label:'A Cell TFPP', group:'PACKER 2 — CELL TFPP', note:null, steps:[
+    { label:'PnP2', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'ON', then:null, note:null },
+    { label:'PnP2', action:'UP', then:null, note:null },
+    { label:'Y2 Servo', action:'STAGE 1', then:null, note:null },
+    { label:'PnP2', action:'DOWN', then:null, note:null },
+    { label:'Vacuum', action:'OFF', then:null, note:null },
+    { label:'PnP2', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'LOAD', then:null, note:null },
+  ]},
+  { id:'pak-s9', label:'9 Cell PnP', group:'PACKER 2 — 9 CELL PNP', note:null, steps:[
+    { label:'Servo LD', action:'DOWN', then:null, note:null },
+    { label:'All Vacuum', action:'ON', then:null, note:null },
+    { label:'Servo', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'UNLOAD 1', then:null, note:null },
+    { label:'Servo ULD', action:'PITCH', then:null, note:null },
+    { label:'Servo', action:'UP', then:null, note:null },
+    { label:'Servo Move', action:'LOAD', then:null, note:'Packer cycle complete' },
+  ]},
+];
+
+/* ═══════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════ */
+let machine  = 'loader';
+let mode     = 'single';
+let phases   = SINGLE;
+let phaseIdx = 0;
+let stepIdx  = -1;
+let allDone  = false;
+
+/* ═══════════════════════════════════════════
+   MACHINE SWITCHING
+   ═══════════════════════════════════════════ */
+function setMachine(m) {
+  machine = m;
+  const btns = { loader:'btnMachineLoader', dsf1:'btnMachineDSF1', dsf2:'btnMachineDSF2', taping:'btnMachineTaping', inspector:'btnMachineInspector', packer:'btnMachinePacker' };
+  Object.entries(btns).forEach(([k,id]) => document.getElementById(id).className = 'machine-btn' + (m===k?' active-machine':''));
+
+  const titles = { loader:'LOADER — MANUAL OPERATION', dsf1:'DSF 1 — MANUAL OPERATION', dsf2:'DSF 2 — MANUAL OPERATION', taping:'TAPING — MANUAL OPERATION', inspector:'INSPECTOR — MANUAL OPERATION', packer:'PACKER — MANUAL OPERATION' };
+  document.getElementById('headerTitle').textContent = titles[m];
+
+  // Show/hide loader operation buttons
+  const modeBar = document.getElementById('modeBar');
+  document.querySelectorAll('[data-machine="loader"]').forEach(el => el.style.display = m==='loader'?'':'none');
+  modeBar.style.display = m==='loader'?'':'none';
+
+  phaseIdx = 0; stepIdx = -1; allDone = false;
+
+  if (m === 'loader') { setMode('single'); return; }
+
+  const datasets = { dsf1:DSF1, dsf2:DSF2, taping:TAPING, inspector:INSPECTOR, packer:PACKER };
+  phases = datasets[m] || [];
+
+  const ind = document.getElementById('modeIndicator');
+  const labels = { dsf1:'DSF 1', dsf2:'DSF 2', taping:'TAPING', inspector:'INSPECTOR', packer:'PACKER' };
+  ind.textContent = labels[m] || m.toUpperCase();
+  ind.className = 'mode-indicator dsf1';
+
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ═══════════════════════════════════════════
+   MODE SWITCHING (Loader only)
+   ═══════════════════════════════════════════ */
+function setMode(m) {
+  mode = m;
+  const modeMap = { single:SINGLE, double:DOUBLE, pnp:PNP, reverser:REVERSER, conveyor:CONVEYOR, ngpnp:NG_PNP, outpnp:OUT_PNP };
+  phases = modeMap[m] || SINGLE;
+  phaseIdx = 0; stepIdx = -1; allDone = false;
+
+  const btnMap = { single:'btnSingle', double:'btnDouble', pnp:'btnPNP', reverser:'btnReverser', conveyor:'btnConveyor', ngpnp:'btnNGPNP', outpnp:'btnOutPNP' };
+  Object.entries(btnMap).forEach(([k,id]) => {
+    const el = document.getElementById(id);
+    if (el) el.className = 'mode-btn' + (m===k ? ' active-'+k : '');
+  });
+
+  const ind = document.getElementById('modeIndicator');
+  const labels = { single:'SINGLE TRAY', double:'DOUBLE TRAY', pnp:'PNP', reverser:'REVERSER', conveyor:'CONVEYOR', ngpnp:'NG PNP', outpnp:'OUT PNP' };
+  ind.textContent = labels[m] || m.toUpperCase();
+  ind.className = 'mode-indicator ' + m;
+
+  window.scrollTo({top:0, behavior:'smooth'});
+  render();
+}
+
+/* ═══════════════════════════════════════════
+   RENDERING
+   ═══════════════════════════════════════════ */
+function render() { renderProgress(); renderCards(); renderNav(); }
+
+function renderProgress() {
+  const track = document.getElementById('progressTrack');
+  let html = '', pg = null;
+  phases.forEach((p, i) => {
+    const isDone = i < phaseIdx, isAct = i === phaseIdx;
+    const cls = isDone ? 'pdone' : (isAct ? 'pactive' : '');
+    const groupShow = p.group && p.group !== pg ? `<div class="dot-group">${p.group}</div>` : '<div class="dot-group">&nbsp;</div>';
+    pg = p.group;
+    html += `<div class="phase-dot ${cls}" onclick="jumpToPhase(${i})" title="${p.label}">
+      <div class="dot-circle">${isDone ? '✓' : (i+1)}</div>
+      <div class="dot-label">${p.label.replace('Tray ','').toUpperCase()}</div>
+      ${groupShow}
+    </div>`;
+  });
+  track.innerHTML = html;
+}
+
+function renderCards() {
+  const main = document.getElementById('mainContent');
+  main.innerHTML = '';
+  let pg = null;
+  phases.forEach((phase, pi) => {
+    if (pi > phaseIdx) return;
+    if (phase.group && phase.group !== pg) {
+      const d = document.createElement('div');
+      d.className = 'group-divider';
+      d.innerHTML = `<div class="group-divider-line"></div><div class="group-divider-label">${phase.group}</div><div class="group-divider-line"></div>`;
+      main.appendChild(d);
+      pg = phase.group;
+    }
+    const isT2 = phase.group === 'TRAY 2' || (phase.group && phase.group.includes('[B]'));
+    const doneCount = pi < phaseIdx ? phase.steps.length : Math.max(0, stepIdx);
+    const card = document.createElement('div');
+    card.className = 'phase-card visible';
+    card.id = 'phase-' + pi;
+    const tagTxt = phase.group || machine.toUpperCase();
+    let html = `<div class="phase-header" style="border-left:3px solid ${isT2 ? 'var(--orange)' : 'var(--blue)'}">
+      <div class="phase-tag${isT2 ? ' t2' : ''}">${tagTxt}</div>
+      <div class="phase-name">${phase.label.toUpperCase()}</div>
+      <div class="phase-count"><span>${doneCount}</span>/${phase.steps.length} ${pi < phaseIdx ? '✅' : ''}</div>
+    </div>`;
+
+    if (phase.note) html += `<div class="phase-note${isT2 ? ' orange' : ''}">${phase.note}</div>`;
+    html += '<div class="steps-list">';
+    phase.steps.forEach((step, si) => {
+      let rc = 'step-pending', ic = '';
+      if (pi < phaseIdx || (pi === phaseIdx && si < stepIdx)) { rc = 'step-done'; ic = '✓'; }
+      else if (pi === phaseIdx && si === stepIdx) { rc = 'step-active'; ic = '▶'; }
+      const ac = actionCls(step.action);
+      const th = step.then ? `<span class="arrow">→</span><span class="hmi-btn hmi-gray">${step.then}</span>` : '';
+      const seqBadge = step.seq ? `<span class="step-seq-num">${step.seq}</span>` : '';
+      html += `<div class="step-row ${rc}" id="step-${pi}-${si}">
+        <div class="step-num">${seqBadge || (si+1)}</div>
+        <div class="step-label"><strong>${step.label}</strong><span class="arrow">→</span><span class="hmi-btn ${ac}">${step.action}</span>${th}</div>
+        <div class="step-status">${ic}</div>
+      </div>`;
+      if (step.note) html += `<div class="step-footnote">${step.note}</div>`;
+    });
+    html += '</div>';
+    card.innerHTML = html;
+    main.appendChild(card);
+  });
+}
+
+function actionCls(a) {
+  if (!a) return 'hmi-gray';
+  const u = a.toUpperCase();
+  if (u === 'FW' || u === 'FWD' || u === 'RUN') return 'hmi-green';
+  if (u === 'BW' || u === 'BWD') return 'hmi-orange';
+  if (u.includes('UP') || u === 'DOWN' || u.includes('DOWN')) return 'hmi-yellow';
+  if (u === 'STOP' || u === 'OFF' || u === 'OPEN') return 'hmi-gray';
+  if (u === 'ON' || u === 'CLOSE' || u.includes('VACUUM')) return 'hmi-cyan';
+  if (u.includes('MEASURE') || u.includes('ROTATE')) return 'hmi-cyan';
+  return 'hmi-green';
+}
+
+/* ═══════════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════════ */
+function renderNav() {
+  const btnNext = document.getElementById('btnNext');
+  const btnBack = document.getElementById('btnBack');
+  const complete = document.getElementById('completeScreen');
+  const bottomNav = document.getElementById('bottomNav');
+  const mainDiv = document.getElementById('mainContent');
+  if (allDone) {
+    mainDiv.style.display = 'none'; complete.classList.add('visible'); bottomNav.style.display = 'none'; return;
+  }
+  mainDiv.style.display = 'block'; complete.classList.remove('visible'); bottomNav.style.display = 'flex';
+  const phase = phases[phaseIdx];
+  const isLastPhase = phaseIdx === phases.length - 1;
+  const isLastStep  = stepIdx === phase.steps.length - 1;
+  btnBack.disabled = (phaseIdx === 0 && stepIdx <= 0);
+  if (stepIdx === -1) {
+    document.getElementById('navPhase').textContent = (phase.group ? phase.group + ' — ' : '') + phase.label.toUpperCase();
+    document.getElementById('navStep').textContent  = 'Press START to begin this phase';
+    btnNext.textContent = 'START'; btnNext.className = 'btn-next';
+  } else {
+    const step = phase.steps[stepIdx];
+    document.getElementById('navPhase').textContent = (phase.group ? phase.group + ' — ' : '') + phase.label.toUpperCase();
+    document.getElementById('navStep').textContent  = `Step ${stepIdx+1}/${phase.steps.length}: ${step.label} → ${step.action}${step.then ? ' → '+step.then : ''}`;
+    if (isLastStep && isLastPhase) { btnNext.textContent = 'COMPLETE ✓'; btnNext.className = 'btn-next final-done'; }
+    else if (isLastStep)           { btnNext.textContent = 'NEXT PHASE →'; btnNext.className = 'btn-next phase-end'; }
+    else                           { btnNext.textContent = 'DONE ✓'; btnNext.className = 'btn-next'; }
+  }
+}
+
+function nextStep() {
+  const phase = phases[phaseIdx];
+  if (stepIdx === -1) { stepIdx = 0; scrollToStep(phaseIdx, 0); render(); return; }
+  stepIdx++;
+  if (stepIdx >= phase.steps.length) {
+    if (phaseIdx < phases.length - 1) {
+      phaseIdx++; stepIdx = -1; render();
+      setTimeout(() => { const el = document.getElementById('phase-'+phaseIdx); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 120);
+    } else { allDone = true; render(); }
+    return;
+  }
+  scrollToStep(phaseIdx, stepIdx); render();
+}
+
+function prevStep() {
+  if (stepIdx > 0) stepIdx--;
+  else if (stepIdx === 0) stepIdx = -1;
+  else if (stepIdx === -1 && phaseIdx > 0) { phaseIdx--; stepIdx = phases[phaseIdx].steps.length - 1; }
+  render(); scrollToStep(phaseIdx, Math.max(0, stepIdx));
+}
+
+function scrollToStep(pi, si) {
+  setTimeout(() => { const el = document.getElementById(`step-${pi}-${si}`); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); }, 80);
+}
+
+function jumpToPhase(pi) {
+  if (pi > phaseIdx) return;
+  phaseIdx = pi; stepIdx = -1; allDone = false; render();
+  setTimeout(() => { const el = document.getElementById('phase-'+pi); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 80);
+}
+
+function resetAll() {
+  phaseIdx = 0; stepIdx = -1; allDone = false;
+  document.getElementById('mainContent').style.display = 'block';
+  render(); window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ── KEYBOARD SHORTCUTS ──
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextStep(); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); prevStep(); }
+});
+
+// ── INIT ──
+render();
+</script>
+</body>
+</html>
